@@ -1,0 +1,25 @@
+event_management.registration_form:
+  path: '/event/{node}/register'
+  defaults:
+    _form: '\Drupal\event_management\Form\EventRegistrationForm'
+    _title: 'Register for Event'
+  requirements:
+    _permission: 'register for events'
+  options:
+    parameters:
+      node:
+        type: entity:node
+event_management.settings_form:
+  path: '/admin/config/content/event-management'
+  defaults:
+    _form: '\Drupal\event_management\Form\SettingsForm'
+    _title: 'Event Management Settings'
+  requirements:
+    _permission: 'administer event management'
+event_management.nearby_events:
+  path: '/events/near-me'
+  defaults:
+    _controller: '\Drupal\event_management\Controller\NearbyEventsController::view'
+    _title: 'Events Near Me'
+  requirements:
+    _permission: 'access content'

@@ -1,0 +1,22 @@
+register for events:
+  title: 'Register for events'
+  description: 'Allows users to submit event registrations.'
+
+view event registrations:
+  title: 'View event registrations'
+  description: 'Allows viewing the list of event registrations.'
+
+administer event registrations:
+  title: 'Administer event registrations'
+  description: 'Allows editing and deleting event registrations.'
+
+approve event content:
+  title: 'Approve event content'
+  description: 'Allows approving submitted events.'
+
+reject event content:
+  title: 'Reject event content'
+  description: 'Allows rejecting submitted events.'
+administer event management:
+  title: 'Administer Event Management settings'
+  description: 'Allows configuring module-wide settings.'

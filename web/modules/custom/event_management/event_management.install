@@ -1,0 +1,14 @@
+<?php
+
+/**
+ * @file
+ * Installs the Event Registration entity type and its schema.
+ */
+
+/**
+ * Installs the Event Registration entity type and its schema.
+ */
+function event_management_update_10001() {
+  $entity_type = \Drupal::entityTypeManager()->getDefinition('event_registration');
+  \Drupal::entityDefinitionUpdateManager()->installEntityType($entity_type);
+}

@@ -1,0 +1,182 @@
+<?php
+use Drupal\node\NodeInterface;
+
+/**
+ * @file
+ * Primary module hooks for Event Management module.
+ */
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Entity\EntityInterface;
+
+/**
+ * Implements hook_mail().
+ */
+function event_management_mail($key, &$message, $params) {
+  switch ($key) {
+    case 'registration_confirmation':
+      $message['subject'] = t('Registration confirmed: @event', ['@event' => $params['event_title']]);
+      $message['body'][] = t('Hi @name,', ['@name' => $params['name']]);
+      $message['body'][] = t('Your registration for "@event" has been received.', ['@event' => $params['event_title']]);
+      $message['body'][] = t('Date: @date', ['@date' => $params['event_date']]);
+      $message['body'][] = t('Attendees: @count', ['@count' => $params['attendee_count']]);
+      $message['body'][] = t('Thank you!');
+      break;
+
+    case 'registration_notification':
+      $message['subject'] = t('New registration: @event', ['@event' => $params['event_title']]);
+      $message['body'][] = t('A new registration was submitted for "@event".', ['@event' => $params['event_title']]);
+      $message['body'][] = t('Name: @name', ['@name' => $params['name']]);
+      $message['body'][] = t('Email: @email', ['@email' => $params['email']]);
+      $message['body'][] = t('Attendees: @count', ['@count' => $params['attendee_count']]);
+      $message['body'][] = t('View all registrations: @link', ['@link' => $params['link']]);
+      break;
+
+    case 'pending_review':
+      $message['subject'] = t('Your event is under review: @event', ['@event' => $params['event_title']]);
+      $message['body'][] = t('Hi @name,', ['@name' => $params['name']]);
+      $message['body'][] = t('Your event "@event" has been submitted and is now pending review.', ['@event' => $params['event_title']]);
+      break;
+
+    case 'approved':
+      $message['subject'] = t('Your event was approved: @event', ['@event' => $params['event_title']]);
+      $message['body'][] = t('Hi @name,', ['@name' => $params['name']]);
+      $message['body'][] = t('Good news! Your event "@event" has been approved.', ['@event' => $params['event_title']]);
+      break;
+
+    case 'rejected':
+      $message['subject'] = t('Your event was not approved: @event', ['@event' => $params['event_title']]);
+      $message['body'][] = t('Hi @name,', ['@name' => $params['name']]);
+      $message['body'][] = t('Unfortunately, your event "@event" was not approved.', ['@event' => $params['event_title']]);
+      if (!empty($params['reason'])) {
+        $message['body'][] = t('Reason: @reason', ['@reason' => $params['reason']]);
+      }
+      break;
+  }
+}
+
+/**
+ * Implements hook_entity_presave().
+ */
+function event_management_entity_presave(EntityInterface $entity) {
+  if (!$entity instanceof NodeInterface) {
+    return;
+  }
+  if (!$entity->hasField('moderation_state')) {
+    return;
+  }
+
+  $new_state = $entity->get('moderation_state')->value;
+  $old_state = NULL;
+
+  if (!$entity->isNew() && isset($entity->original)) {
+    $old_state = $entity->original->get('moderation_state')->value;
+  }
+
+  if ($old_state === $new_state) {
+    return;
+  }
+
+  $author = $entity->getOwner();
+  if (!$author || !$author->getEmail()) {
+    return;
+  }
+
+  $notifier = \Drupal::service('event_management.notification_manager');
+  $params = [
+    'event_title' => $entity->getTitle(),
+    'name' => $author->getDisplayName(),
+  ];
+
+  switch ($new_state) {
+    case 'pending_review':
+      $notifier->sendPendingReviewNotice($author->getEmail(), $params);
+      break;
+
+    case 'approved':
+      $notifier->sendApprovedNotice($author->getEmail(), $params);
+      break;
+
+    case 'rejected':
+      $notifier->sendRejectedNotice($author->getEmail(), $params);
+      break;
+  }
+}
+
+/**
+ * Implements hook_form_alter().
+ */
+function event_management_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+  if ($form_id === 'node_event_form' || $form_id === 'node_event_edit_form') {
+    $config = \Drupal::config('event_management.settings');
+
+    $form['event_map_picker'] = [
+      '#type' => 'markup',
+      '#markup' => '<div id="event-map-picker" style="height: 400px; margin-bottom: 1em;"></div>',
+      '#weight' => -10,
+    ];
+
+    $form['#attached']['library'][] = 'event_management/event_map_picker';
+    $form['#attached']['drupalSettings']['eventManagement'] = [
+      'mapsApiKey' => $config->get('google_maps_api_key'),
+      'defaultLat' => (float) ($config->get('default_latitude') ?? 31.4187),
+      'defaultLng' => (float) ($config->get('default_longitude') ?? 73.0791),
+    ];
+  }
+}
+
+/**
+ * Implements hook_cron().
+ */
+function event_management_cron() {
+  $count = \Drupal::service('event_management.expiry_manager')->unpublishExpiredEvents();
+  if ($count > 0) {
+    \Drupal::logger('event_management')->info('Cron: unpublished @count expired event(s).', ['@count' => $count]);
+  }
+}
+
+/**
+ * Implements hook_theme().
+ */
+function event_management_theme($existing, $type, $theme, $path) {
+  return [
+    'event_card' => [
+      'variables' => [
+        'title' => NULL,
+        'date' => NULL,
+        'location' => NULL,
+        'season' => NULL,
+        'image' => NULL,
+        'url' => NULL,
+      ],
+      'template' => 'event-card',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_theme_suggestions_views_view_fields_alter().
+ */
+function event_management_theme_suggestions_views_view_fields_alter(array &$suggestions, array $variables) {
+  if (isset($variables['view']) && $variables['view']->id() === 'event_search') {
+    $suggestions[] = 'views_view_fields__event_search';
+  }
+}
+
+/**
+ * Implements hook_theme_registry_alter().
+ */
+function event_management_theme_registry_alter(&$theme_registry) {
+  if (isset($theme_registry['views_view_fields'])) {
+    $module_path = \Drupal::service('extension.list.module')->getPath('event_management');
+    $theme_registry['views_view_fields']['path'] = $module_path . '/templates';
+    $theme_registry['views_view_fields']['template'] = 'views-view-fields--event-search';
+  }
+}
+
+/**
+ * Implements hook_page_attachments().
+ */
+function event_management_page_attachments(array &$attachments) {
+  $attachments['#attached']['library'][] = 'event_management/event_card_styles';
+}

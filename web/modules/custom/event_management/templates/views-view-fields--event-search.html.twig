@@ -1,0 +1,17 @@
+<div class="event-card">
+  {% if fields.field_event_image.content %}
+    <div class="event-card__image">{{ fields.field_event_image.content }}</div>
+  {% endif %}
+  <div class="event-card__body">
+    {% if fields.field_event_season.content %}
+      <span class="event-card__badge">{{ fields.field_event_season.content }}</span>
+    {% endif %}
+    <h3 class="event-card__title">{{ fields.title.content }}</h3>
+    {% if fields.field_event_date.content %}
+      <p class="event-card__date">{{ fields.field_event_date.content }}</p>
+    {% endif %}
+    {% if fields.field_event_location.content %}
+      <p class="event-card__location">{{ fields.field_event_location.content }}</p>
+    {% endif %}
+  </div>
+</div>

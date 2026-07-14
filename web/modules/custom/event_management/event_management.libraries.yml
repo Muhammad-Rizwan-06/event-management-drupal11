@@ -1,0 +1,14 @@
+near_me:
+  js:
+    js/near-me.js: {}
+  dependencies:
+    - core/drupal
+event_map_picker:
+  js:
+    js/event-map-picker.js: { attributes: { defer: true } }
+  dependencies:
+    - core/drupal
+event_card_styles:
+  css:
+    theme:
+      css/event-management.css: {}

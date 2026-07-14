@@ -1,0 +1,10 @@
+services:
+  event_management.notification_manager:
+    class: Drupal\event_management\Service\EventNotificationManager
+    arguments: ['@plugin.manager.mail', '@config.factory', '@language_manager', '@logger.factory']
+  event_management.proximity_search:
+    class: Drupal\event_management\Service\EventProximitySearch
+    arguments: ['@entity_type.manager']
+  event_management.expiry_manager:
+    class: Drupal\event_management\Service\EventExpiryManager
+    arguments: ['@entity_type.manager', '@logger.factory']

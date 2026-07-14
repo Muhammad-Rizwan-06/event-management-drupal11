@@ -1,0 +1,12 @@
+<div class="event-card">
+  {% if image %}
+    <div class="event-card__image">{{ image }}</div>
+  {% endif %}
+  <div class="event-card__body">
+    {% if season %}<span class="event-card__badge">{{ season }}</span>{% endif %}
+    <h3 class="event-card__title">{{ title }}</h3>
+    <p class="event-card__date">{{ date }}</p>
+    <p class="event-card__location">{{ location }}</p>
+    <a href="{{ url }}" class="event-card__button">View Details</a>
+  </div>
+</div>
